@@ -1,0 +1,213 @@
+{
+  "info": {
+    "_postman_id": "3f8c64a2-3fef-4bb7-9ad2-bfba6e8f6a11",
+    "name": "Flight Booking System - Session8 Ex2",
+    "description": "Collection test cho bai tap tong hop 2: book/cancel ticket + AOP sanitize + business rule + validation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1) Book Ticket - VN123 (Sanitize Name)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "var jsonData = pm.response.json();",
+              "",
+              "pm.test('Passenger name da duoc sanitize', function () {",
+              "    pm.expect(jsonData.passengerName).to.eql('JOHN DOE');",
+              "});",
+              "",
+              "pm.test('Ticket status la BOOKED', function () {",
+              "    pm.expect(jsonData.status).to.eql('BOOKED');",
+              "});",
+              "",
+              "if (jsonData.id) {",
+              "    pm.collectionVariables.set('bookedTicketId', jsonData.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"flightNumber\": \"VN123\",\n  \"passengerName\": \"  john   doe  \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "http://localhost:8080/api/tickets/book"
+      }
+    },
+    {
+      "name": "2) Cancel Ticket - VN123 (>24h, Success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "var jsonData = pm.response.json();",
+              "",
+              "pm.test('Ticket status la CANCELED', function () {",
+              "    pm.expect(jsonData.status).to.eql('CANCELED');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "http://localhost:8080/api/tickets/cancel/{{bookedTicketId}}"
+      }
+    },
+    {
+      "name": "3) Book Ticket - VN999 (<24h Flight)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "var jsonData = pm.response.json();",
+              "",
+              "pm.test('Passenger name da duoc sanitize', function () {",
+              "    pm.expect(jsonData.passengerName).to.eql('ANNA TRAN');",
+              "});",
+              "",
+              "if (jsonData.id) {",
+              "    pm.collectionVariables.set('nearFlightTicketId', jsonData.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"flightNumber\": \"VN999\",\n  \"passengerName\": \"  anna   tran \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "http://localhost:8080/api/tickets/book"
+      }
+    },
+    {
+      "name": "4) Cancel Ticket - VN999 (<24h, Blocked)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "var jsonData = pm.response.json();",
+              "",
+              "pm.test('Message dung business rule <24h', function () {",
+              "    pm.expect(jsonData.message).to.include('duoi 24 gio');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "http://localhost:8080/api/tickets/cancel/{{nearFlightTicketId}}"
+      }
+    },
+    {
+      "name": "5) Book Ticket - Empty Passenger Name (Validation)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "var jsonData = pm.response.json();",
+              "",
+              "pm.test('Message bao passenger name rong', function () {",
+              "    pm.expect(jsonData.message).to.include('Passenger name khong duoc de trong');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"flightNumber\": \"VN123\",\n  \"passengerName\": \"   \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "http://localhost:8080/api/tickets/book"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "bookedTicketId",
+      "value": ""
+    },
+    {
+      "key": "nearFlightTicketId",
+      "value": ""
+    }
+  ]
+}
